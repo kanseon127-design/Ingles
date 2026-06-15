@@ -1,0 +1,2984 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHAPULTEPEC MUSEUM EXPEDITION — IPN Mission Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    /* =============================================
+       RESET & VARIABLES
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #1a0508;
+      --cyan:         #00E5FF;
+      --gold:         #FFD700;
+      --white:        #FFFFFF;
+      --green:        #39FF14;
+      --guinda:       #6B0F1A;
+      --guinda-light: #9B1A2A;
+      --glass-bg:     rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(0, 229, 255, 0.25);
+      --gojo-blue:    #00f2ff;
+    }
+
+    body {
+      font-family: 'Share Tech Mono', monospace;
+      background-color: var(--bg);
+      color: var(--white);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      z-index: 0;
+    }
+
+    /* Scan lines */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px
+      );
+      z-index: 10;
+    }
+
+    /* =============================================
+       BOOT OVERLAY
+    ============================================= */
+    #boot-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000010;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      animation: bootFadeOut 0.6s ease 3.4s forwards;
+    }
+
+    .boot-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1rem, 3vw, 1.8rem);
+      color: var(--cyan);
+      letter-spacing: 4px;
+      opacity: 0;
+      animation: fadeUp 0.5s ease 0.3s forwards;
+    }
+
+    .boot-subtitle {
+      font-size: 0.8rem;
+      color: var(--gold);
+      letter-spacing: 6px;
+      opacity: 0;
+      animation: fadeUp 0.5s ease 0.8s forwards;
+    }
+
+    .boot-bar-wrap {
+      width: min(440px, 80vw);
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--cyan);
+      border-radius: 3px;
+      overflow: hidden;
+      opacity: 0;
+      animation: fadeUp 0.4s ease 1s forwards;
+    }
+
+    .boot-bar {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      animation: loadBar 2.1s ease 1.1s forwards;
+    }
+
+    .boot-log {
+      font-size: 0.68rem;
+      color: rgba(0,229,255,0.65);
+      text-align: left;
+      width: min(440px, 80vw);
+      opacity: 0;
+      animation: fadeUp 0.4s ease 1.3s forwards;
+    }
+
+    .boot-log p { margin: 3px 0; }
+    .boot-log p::before { content: '> '; color: var(--gold); }
+
+    @keyframes loadBar   { to { width: 100%; } }
+    @keyframes bootFadeOut { to { opacity: 0; pointer-events: none; } }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =============================================
+       CORNER BRACKETS
+    ============================================= */
+    .corner { position: fixed; width: 22px; height: 22px; z-index: 50; pointer-events: none; }
+    .corner-tl { top: 5px; left: 5px;   border-top: 2px solid var(--gold); border-left:  2px solid var(--gold); }
+    .corner-tr { top: 5px; right: 5px;  border-top: 2px solid var(--gold); border-right: 2px solid var(--gold); }
+    .corner-bl { bottom: 5px; left: 5px;   border-bottom: 2px solid var(--gold); border-left:  2px solid var(--gold); }
+    .corner-br { bottom: 5px; right: 5px;  border-bottom: 2px solid var(--gold); border-right: 2px solid var(--gold); }
+
+    /* =============================================
+       LAYOUT
+    ============================================= */
+    .app {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      grid-template-columns: 256px 1fr;
+      grid-template-areas:
+        "header  header"
+        "sidebar main"
+        "nav     nav";
+      min-height: 100vh;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    header {
+      grid-area: header;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 28px;
+      background: rgba(26,5,8,0.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--glass-border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: -100%; right: auto;
+      width: 60%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--gold), transparent);
+      animation: headerScan 3.5s linear infinite;
+    }
+
+    @keyframes headerScan {
+      from { left: -60%; }
+      to   { left: 110%; }
+    }
+
+    .header-left { display: flex; align-items: center; gap: 14px; }
+
+    .ipn-logo {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle, rgba(255,215,0,0.15), transparent 70%);
+      flex-shrink: 0;
+      animation: logoPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes logoPulse {
+      0%,100% { box-shadow: 0 0 8px var(--gold); }
+      50%      { box-shadow: 0 0 22px var(--gold), 0 0 44px rgba(255,215,0,0.25); }
+    }
+
+    .ipn-logo span {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--gold);
+    }
+
+    .header-title h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(0.85rem, 2vw, 1.35rem);
+      font-weight: 900;
+      color: var(--white);
+      letter-spacing: 3px;
+    }
+
+    .header-title h1 span { color: var(--gold); }
+
+    .header-title p {
+      font-size: 0.6rem;
+      color: var(--cyan);
+      letter-spacing: 5px;
+      margin-top: 3px;
+    }
+
+    .header-right {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+    }
+
+    .status-badge {
+      font-size: 0.62rem; color: var(--green);
+      letter-spacing: 2px;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      animation: blink 1.2s step-start infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .clock { font-size: 0.72rem; color: var(--cyan); letter-spacing: 2px; }
+
+    /* =============================================
+       SIDEBAR
+    ============================================= */
+    aside {
+      grid-area: sidebar;
+      padding: 18px 14px;
+      border-right: 1px solid var(--glass-border);
+      background: rgba(26,5,8,0.62);
+      backdrop-filter: blur(10px);
+      overflow-y: auto;
+    }
+
+    .sidebar-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65rem;
+      color: var(--gold);
+      letter-spacing: 4px;
+      text-align: center;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,215,0,0.25);
+    }
+
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+
+    .checklist-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 9px 11px;
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      background: var(--glass-bg);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .checklist-item::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--cyan);
+      transform: scaleY(0);
+      transition: transform 0.3s ease;
+    }
+
+    .checklist-item:hover {
+      border-color: var(--cyan);
+      background: rgba(0,229,255,0.06);
+      transform: translateX(4px);
+    }
+
+    .checklist-item:hover::before { transform: scaleY(1); }
+
+    .checklist-item.completed {
+      border-color: var(--green);
+      background: rgba(57,255,20,0.05);
+    }
+
+    .checklist-item.completed::before {
+      background: var(--green);
+      transform: scaleY(1);
+    }
+
+    .item-icon {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--cyan);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem;
+      color: var(--cyan);
+      flex-shrink: 0;
+      transition: all 0.3s ease;
+    }
+
+    .checklist-item.completed .item-icon {
+      background: var(--green);
+      border-color: var(--green);
+      color: #000;
+      font-size: 0.8rem;
+    }
+
+    .item-text { flex: 1; }
+
+    .item-id { font-size: 0.52rem; color: var(--gold); letter-spacing: 2px; }
+    .item-label { font-size: 0.73rem; color: var(--white); margin-top: 1px; }
+
+    .checklist-item.completed .item-label { color: var(--green); }
+
+    .item-status {
+      font-size: 0.52rem;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 1px;
+      transition: color 0.3s;
+    }
+
+    .checklist-item.completed .item-status { color: var(--green); }
+
+    /* Progress */
+    .progress-wrap {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(0,229,255,0.18);
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.6rem;
+      color: var(--cyan);
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      height: 5px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 3px;
+      border: 1px solid rgba(0,229,255,0.2);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    /* =============================================
+       MAIN
+    ============================================= */
+    main {
+      grid-area: main;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr 272px;
+      grid-template-rows: 1fr auto;
+      gap: 14px;
+    }
+
+    /* --- HOLOGRAPHIC PROJECTION --- */
+    .holo-container {
+      grid-column: 1; grid-row: 1;
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      min-height: 300px;
+      position: relative;
+      transition: transform 0.8s cubic-bezier(0.22,1,0.36,1),
+                  opacity 0.8s ease;
+    }
+
+    /* Shrink animation when results screen activates */
+    .holo-container.shrink-to-center {
+      transform: scale(0.6);
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .holo-header {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--glass-border);
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(0,229,255,0.04);
+    }
+
+    .holo-dots { display: flex; gap: 5px; }
+    .holo-dots span { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-r { background: #FF5F57; }
+    .dot-y { background: #FEBC2E; }
+    .dot-g { background: #28C840; }
+
+    .holo-title {
+      font-size: 0.62rem; color: var(--cyan); letter-spacing: 3px; flex: 1;
+    }
+
+    .holo-tag {
+      font-size: 0.58rem; color: var(--gold); letter-spacing: 2px;
+      padding: 2px 8px;
+      border: 1px solid rgba(255,215,0,0.3); border-radius: 3px;
+    }
+
+    .holo-body {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+
+    .holo-rings {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid;
+      opacity: 0.12;
+    }
+
+    .ring-1 { width: 150px; height: 150px; border-color: var(--cyan);  animation: ringRotate 8s linear infinite; }
+    .ring-2 { width: 230px; height: 230px; border-color: var(--gold);  animation: ringRotate 13s linear infinite reverse; }
+    .ring-3 { width: 310px; height: 310px; border-color: var(--cyan);  animation: ringRotate 20s linear infinite; }
+    .ring-4 { width: 390px; height: 390px; border-color: rgba(255,255,255,0.25); animation: ringRotate 28s linear infinite reverse; }
+
+    @keyframes ringRotate { to { transform: rotate(360deg); } }
+
+    .scan-beam {
+      position: absolute; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      animation: scanBeamAnim 4s ease-in-out infinite;
+      pointer-events: none; z-index: 2;
+    }
+
+    @keyframes scanBeamAnim {
+      0%   { top: 0%;   opacity: 0; }
+      5%   { opacity: 1; }
+      95%  { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .holo-content {
+      position: relative; z-index: 3;
+      text-align: center; padding: 24px;
+    }
+
+    .holo-icon {
+      font-size: 3.2rem;
+      display: block; margin-bottom: 14px;
+      filter: drop-shadow(0 0 14px var(--cyan));
+      animation: iconFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes iconFloat {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-9px); }
+    }
+
+    .holo-content h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(0.85rem, 2vw, 1.15rem);
+      color: var(--gold); letter-spacing: 4px; margin-bottom: 10px;
+    }
+
+    .holo-content p {
+      font-size: 0.72rem; color: rgba(255,255,255,0.55);
+      letter-spacing: 2px; line-height: 1.7;
+      max-width: 340px; margin: 0 auto 18px;
+    }
+
+    .insert-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 22px;
+      border: 1px dashed var(--cyan); border-radius: 4px;
+      background: rgba(0,229,255,0.06);
+      color: var(--cyan);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem; letter-spacing: 2px;
+      cursor: pointer; transition: all 0.3s;
+    }
+
+    .insert-btn:hover {
+      background: rgba(0,229,255,0.14);
+      box-shadow: 0 0 14px rgba(0,229,255,0.3);
+    }
+
+    /* --- STATS PANEL --- */
+    .stats-panel {
+      grid-column: 2; grid-row: 1 / 3;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .stat-card {
+      padding: 14px 15px;
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+    }
+
+    .stat-card-title {
+      font-size: 0.58rem; color: var(--gold);
+      letter-spacing: 3px; text-transform: uppercase;
+      margin-bottom: 9px;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .stat-card-title::before {
+      content: '';
+      display: block; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--gold);
+      box-shadow: 0 0 6px var(--gold);
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.7rem; font-weight: 700;
+      color: var(--cyan); line-height: 1;
+    }
+
+    .stat-sub { font-size: 0.58rem; color: rgba(255,255,255,0.4); letter-spacing: 2px; margin-top: 4px; }
+
+    .stat-bar-wrap { margin-top: 8px; height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; }
+    .stat-bar { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--gold)); border-radius: 2px; transition: width 0.6s ease; }
+
+    .coord-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
+
+    .coord-item {
+      padding: 6px 8px;
+      background: rgba(0,229,255,0.05);
+      border: 1px solid rgba(0,229,255,0.14); border-radius: 4px;
+    }
+
+    .coord-label { font-size: 0.52rem; color: var(--gold); letter-spacing: 1px; }
+    .coord-val   { font-size: 0.68rem; color: var(--cyan); margin-top: 2px; }
+
+    .sys-row {
+      display: flex; justify-content: space-between;
+      font-size: 0.62rem; margin-top: 6px;
+    }
+
+    .sys-row .sys-key { color: rgba(255,255,255,0.45); }
+    .sys-on  { color: var(--green); }
+    .sys-act { color: var(--cyan); }
+    .sys-str { color: var(--gold); }
+
+    /* =============================================
+       GOJO-UNIT FLOATING — FIXED OVERLAY (z: 9999)
+    ============================================= */
+    #gojo-fixed-overlay {
+      position: fixed;
+      bottom: 80px;
+      right: 24px;
+      width: clamp(120px, 14vw, 200px);
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    #gojo-fixed-overlay.slide-in {
+      animation: gojoEnter 0.55s cubic-bezier(0.22,1,0.36,1) forwards,
+                 gojoFloat  3s ease-in-out 0.55s infinite;
+    }
+
+    #gojo-fixed-overlay.fade-out {
+      animation: gojoExit 0.45s ease-in forwards;
+    }
+
+    /* Victory mode — larger + centered bottom for results screen */
+    #gojo-fixed-overlay.victory-mode {
+      bottom: 24px;
+      right: 50%;
+      transform: translateX(50%);
+      width: clamp(160px, 18vw, 260px);
+      animation: gojoVictoryFloat 2.5s ease-in-out infinite !important;
+    }
+
+    @keyframes gojoVictoryFloat {
+      0%,100% { transform: translateX(50%) translateY(0px); }
+      50%      { transform: translateX(50%) translateY(-18px); }
+    }
+
+    @keyframes gojoEnter {
+      from { opacity: 0; transform: translateY(110%); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes gojoFloat {
+      0%,100% { transform: translateY(0px); }
+      50%      { transform: translateY(-10px); }
+    }
+
+    @keyframes gojoExit {
+      from { opacity: 1; }
+      to   { opacity: 0; }
+    }
+
+    #gojo-fixed-overlay img {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 0 18px rgba(0,242,255,0.5));
+      image-rendering: -webkit-optimize-contrast;
+    }
+
+    /* =============================================
+       GOJO COMM PANEL (Bottom of main — no avatar inside)
+    ============================================= */
+    .bot-control { grid-column: 1; grid-row: 2; }
+
+    .gojo-panel {
+      display: flex; align-items: stretch; gap: 0;
+      border: 1px solid var(--gojo-blue);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(16px);
+      position: relative; overflow: hidden;
+    }
+
+    .gojo-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gojo-blue), transparent);
+      animation: gojoScan 2.5s ease-in-out infinite;
+      z-index: 4;
+    }
+
+    @keyframes gojoScan {
+      0%   { top: 0%;   opacity: 0; }
+      8%   { opacity: 1; }
+      92%  { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    .gojo-panel::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 15% center, rgba(0,242,255,0.07), transparent 60%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Avatar small thumbnail in comm panel ── */
+    #gojo-avatar-container {
+      width: 72px;
+      min-height: 72px;
+      flex-shrink: 0;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      margin: 14px 0 14px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--gojo-blue);
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    #gojo-avatar-container img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: opacity 0.25s ease;
+    }
+
+    #gojo-avatar-container .av-corner {
+      position: absolute; width: 8px; height: 8px; z-index: 4;
+    }
+
+    #gojo-avatar-container .av-tl { top: 2px; left: 2px;
+      border-top: 1px solid var(--gojo-blue); border-left: 1px solid var(--gojo-blue); }
+    #gojo-avatar-container .av-tr { top: 2px; right: 2px;
+      border-top: 1px solid var(--gojo-blue); border-right: 1px solid var(--gojo-blue); }
+    #gojo-avatar-container .av-bl { bottom: 2px; left: 2px;
+      border-bottom: 1px solid var(--gojo-blue); border-left: 1px solid var(--gojo-blue); }
+    #gojo-avatar-container .av-br { bottom: 2px; right: 2px;
+      border-bottom: 1px solid var(--gojo-blue); border-right: 1px solid var(--gojo-blue); }
+
+    .gojo-comm-wrap {
+      flex: 1; display: flex; flex-direction: column;
+      padding: 12px 16px 12px 14px;
+      position: relative; z-index: 1;
+    }
+
+    .gojo-unit-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.55rem;
+      color: var(--gojo-blue);
+      letter-spacing: 3px;
+      margin-bottom: 3px;
+    }
+
+    .gojo-unit-rank {
+      font-size: 0.5rem;
+      color: var(--gold);
+      letter-spacing: 4px;
+      margin-bottom: 8px;
+      opacity: 0.85;
+    }
+
+    .gojo-message {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid rgba(0,242,255,0.3);
+      border-radius: 6px;
+      background: rgba(0, 5, 15, 0.6);
+      font-size: 0.78rem;
+      color: #e0faff;
+      letter-spacing: 0.8px;
+      line-height: 1.5;
+      min-height: 42px;
+      position: relative;
+    }
+
+    .gojo-cursor {
+      display: inline-block;
+      animation: blink 0.65s step-start infinite;
+      color: var(--gojo-blue);
+      margin-left: 2px;
+      font-weight: bold;
+    }
+
+    .gojo-panel.idle-pulse {
+      animation: gojoIdlePulse 3s ease-in-out infinite;
+    }
+
+    @keyframes gojoIdlePulse {
+      0%,100% { box-shadow: 0 0 8px rgba(0,242,255,0.3); }
+      50%      { box-shadow: 0 0 24px rgba(0,242,255,0.55), 0 0 50px rgba(0,242,255,0.15); }
+    }
+
+    /* =============================================
+       NAVIGATION
+    ============================================= */
+    nav {
+      grid-area: nav;
+      padding: 12px 20px;
+      border-top: 1px solid var(--glass-border);
+      background: rgba(26,5,8,0.92);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center; justify-content: center;
+      gap: 10px; flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px;
+      border: 1px solid var(--cyan); border-radius: 5px;
+      background: rgba(0,229,255,0.04);
+      color: var(--white);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem; letter-spacing: 2px;
+      text-transform: uppercase; cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative; overflow: hidden;
+    }
+
+    .nav-btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,0.03));
+      pointer-events: none;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(255,215,0,0.07);
+      box-shadow: 0 0 20px rgba(255,215,0,0.2);
+      transform: translateY(-2px);
+    }
+
+    .nav-btn:active { transform: translateY(0); }
+
+    .nav-btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(255,215,0,0.07);
+    }
+
+    .btn-icon { font-size: 0.88rem; }
+
+    /* =============================================
+       TOAST
+    ============================================= */
+    #toast {
+      position: fixed;
+      bottom: 78px; right: 22px;
+      padding: 11px 18px;
+      background: rgba(5,5,20,0.9);
+      border: 1px solid var(--cyan); border-radius: 6px;
+      color: var(--cyan);
+      font-size: 0.7rem; letter-spacing: 2px;
+      z-index: 500;
+      transform: translateX(130%);
+      transition: transform 0.4s ease;
+      backdrop-filter: blur(14px);
+      max-width: 290px;
+    }
+
+    #toast.show { transform: translateX(0); }
+    #toast.gold-toast { border-color: var(--gold); color: var(--gold); }
+
+    /* =============================================
+       RESULTS SCREEN — #results-screen
+       Estilo Angry Birds / Game Over
+    ============================================= */
+    #results-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 8000;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 2, 4, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    #results-screen.active {
+      display: flex;
+      animation: resultsAppear 0.6s ease forwards;
+    }
+
+    @keyframes resultsAppear {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* ── Central container ── */
+    .results-container {
+      position: relative;
+      width: min(1020px, 96%);
+      background: linear-gradient(145deg, rgba(107,15,26,0.75), rgba(20,2,6,0.92));
+      border: 1px solid var(--guinda-light);
+      border-radius: 16px;
+      padding: 36px 32px 36px;
+      backdrop-filter: blur(20px);
+      box-shadow:
+        0 0 60px rgba(155,26,42,0.35),
+        0 0 120px rgba(107,15,26,0.25),
+        inset 0 1px 0 rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+
+    /* ── Video panel flotante dentro de results-container ── */
+    #results-video-bg {
+      position: absolute;
+
+      /* Posición: zona central-derecha, como en el boceto */
+      top:    28%;
+      right:  2%;
+      width:  52%;
+      aspect-ratio: 16 / 9;
+
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(155,26,42,0.6);
+
+      opacity: 0;
+      z-index: 3;               /* sobre decoraciones, bajo el contenido de texto */
+      pointer-events: none;
+
+      box-shadow: 0 0 40px rgba(107,15,26,0.5);
+
+      /* Transición suave para los cambios de estado */
+      transition:
+        opacity   0.9s ease,
+        top       0.7s cubic-bezier(0.22,1,0.36,1),
+        right     0.7s cubic-bezier(0.22,1,0.36,1),
+        width     0.7s cubic-bezier(0.22,1,0.36,1),
+        transform 0.7s cubic-bezier(0.22,1,0.36,1),
+        border    0.5s ease,
+        box-shadow 0.5s ease;
+    }
+
+    /* Estado 1 — semitransparente, panel mediano */
+    #results-video-bg.visible {
+      opacity: 0.55;
+    }
+
+    /* Estado 2 — THE END: ocupa casi todo, opaco, centrado */
+    #results-video-bg.theend {
+      top:    50%;
+      right:  50%;
+      width:  82%;
+      opacity: 1;
+      transform: translate(50%, -50%);
+      border: 2px solid var(--gold);
+      box-shadow:
+        0 0 60px rgba(255,215,0,0.4),
+        0 0 120px rgba(107,15,26,0.6);
+      border-radius: 14px;
+      pointer-events: auto;  /* permite interactuar con controles del video */
+      z-index: 10;
+    }
+
+    /* Overlay "THE END" que aparece encima del video en estado theend */
+    #theend-overlay {
+      position: absolute;
+      top:    50%;
+      right:  50%;
+      width:  82%;
+      aspect-ratio: 16 / 9;
+      transform: translate(50%, -50%);
+      z-index: 11;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 28px;
+      opacity: 0;
+      transition: opacity 0.6s ease 0.4s;
+      border-radius: 14px;
+      background: linear-gradient(
+        to top,
+        rgba(10,2,4,0.72) 0%,
+        rgba(10,2,4,0.2)  40%,
+        transparent       70%
+      );
+    }
+
+    #theend-overlay.show { opacity: 1; }
+
+    .theend-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.4rem, 3.5vw, 2.6rem);
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 8px;
+      text-shadow:
+        0 0 30px rgba(255,215,0,0.8),
+        0 0 60px rgba(255,215,0,0.3);
+      animation: titlePulse 2s ease-in-out infinite;
+    }
+
+    .theend-sub {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.6);
+      letter-spacing: 5px;
+      margin-top: 8px;
+    }
+
+    /* ── Header ── */
+    .results-header {
+      text-align: center;
+      margin-bottom: 32px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .results-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.4rem, 4vw, 2.4rem);
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 6px;
+      text-shadow: 0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,215,0,0.2);
+      animation: titlePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes titlePulse {
+      0%,100% { text-shadow: 0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,215,0,0.2); }
+      50%      { text-shadow: 0 0 50px rgba(255,215,0,0.9), 0 0 90px rgba(255,215,0,0.4); }
+    }
+
+    .results-subtitle {
+      font-size: 0.72rem;
+      color: var(--white);
+      letter-spacing: 5px;
+      opacity: 0.7;
+      margin-top: 8px;
+    }
+
+    .results-divider {
+      width: 180px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), var(--guinda-light), transparent);
+      margin: 14px auto 0;
+      border-radius: 1px;
+    }
+
+    /* ── Star badges row ── */
+    .results-stars {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 30px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .star-badge {
+      font-size: 2.2rem;
+      opacity: 0;
+      filter: grayscale(1);
+      transform: scale(0.5) rotate(-30deg);
+      transition: none;
+    }
+
+    .star-badge.lit {
+      animation: starLight 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    }
+
+    @keyframes starLight {
+      to {
+        opacity: 1;
+        filter: grayscale(0) drop-shadow(0 0 12px gold);
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    /* ── TWO-COLUMN BODY ── */
+    .results-body {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      align-items: start;
+      position: relative;
+      z-index: 1;
+      margin-bottom: 28px;
+    }
+
+    /* ── LEFT — score + nodes list ── */
+    .results-left {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .results-score-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 10px;
+      border: 1px solid rgba(255,215,0,0.2);
+      border-radius: 10px;
+      background: rgba(107,15,26,0.45);
+      position: relative;
+      z-index: 1;
+    }
+
+    .score-block { text-align: center; }
+
+    .score-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+      font-weight: 900;
+      color: var(--gold);
+      line-height: 1;
+      text-shadow: 0 0 20px rgba(255,215,0,0.5);
+    }
+
+    .score-lbl {
+      font-size: 0.48rem;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+
+    .score-sep {
+      font-size: 1.2rem;
+      color: rgba(255,215,0,0.2);
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    /* Nodes — vertical list on left column */
+    .results-nodes {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .result-node {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 11px;
+      border: 1px solid var(--guinda-light);
+      border-radius: 8px;
+      background: rgba(107,15,26,0.35);
+      opacity: 0;
+      transform: translateX(-20px) scale(0.93);
+    }
+
+    .result-node.bounce-in {
+      animation: nodeBounce 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    }
+
+    @keyframes nodeBounce {
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    .rnode-icon {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--guinda), var(--guinda-light));
+      border: 2px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem;
+      font-family: 'Orbitron', sans-serif;
+      color: var(--gold);
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px rgba(255,215,0,0.25);
+    }
+
+    .rnode-id     { font-size: 0.44rem; color: var(--gold); letter-spacing: 2px; }
+    .rnode-label  { font-size: 0.7rem;  color: var(--white); margin-top: 1px; letter-spacing: 1px; }
+    .rnode-status { font-size: 0.52rem; color: var(--green); margin-top: 1px; }
+
+    /* ── RIGHT — large text content area ── */
+    .results-right {
+      display: flex;
+      flex-direction: column;
+      min-height: 500px;
+      max-height: 70vh;
+    }
+
+    /* Chrome-style bar on top of content pane */
+    .results-content-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(107,15,26,0.6);
+      border: 1px solid var(--guinda-light);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      flex-shrink: 0;
+    }
+
+    .rch-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .rch-dot-r { background: #FF5F57; }
+    .rch-dot-y { background: #FEBC2E; }
+    .rch-dot-g { background: #28C840; }
+
+    .results-content-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.56rem;
+      color: var(--gold);
+      letter-spacing: 3px;
+      flex: 1;
+    }
+
+    .results-content-tag {
+      font-size: 0.48rem;
+      color: var(--guinda-light);
+      letter-spacing: 2px;
+      border: 1px solid var(--guinda-light);
+      border-radius: 3px;
+      padding: 2px 7px;
+    }
+
+    /* Scrollable text body */
+    .results-text-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px 32px;
+      border: 1px solid var(--guinda-light);
+      border-radius: 0 0 10px 10px;
+      background: rgba(8, 1, 4, 0.82);
+      backdrop-filter: blur(10px);
+      line-height: 1.9;
+      font-size: 0.84rem;
+      color: rgba(255,255,255,0.88);
+      letter-spacing: 0.4px;
+
+      /* Custom scrollbar — guinda & black */
+      scrollbar-width: thin;
+      scrollbar-color: var(--guinda-light) #0d0204;
+    }
+
+    .results-text-body::-webkit-scrollbar       { width: 7px; }
+    .results-text-body::-webkit-scrollbar-track  { background: #0d0204; border-radius: 4px; }
+    .results-text-body::-webkit-scrollbar-thumb  {
+      background: linear-gradient(180deg, var(--guinda-light), var(--guinda));
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .results-text-body::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #c2233a, var(--guinda-light));
+    }
+
+    /* ── Typography inside scrollable text body ── */
+    .results-text-body section {
+      margin-bottom: 28px;
+    }
+
+    .results-text-body h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.74rem;
+      color: var(--gold);
+      letter-spacing: 3px;
+      margin: 0 0 13px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(255,215,0,0.18);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .results-text-body h3 .section-icon {
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+
+    .results-text-body p {
+      margin-bottom: 13px;
+      color: rgba(255,255,255,0.82);
+      line-height: 1.9;
+    }
+
+    .results-text-body ul {
+      list-style: none;
+      padding: 0;
+      margin-bottom: 13px;
+    }
+
+    .results-text-body ul li {
+      padding: 5px 0 5px 20px;
+      position: relative;
+      color: rgba(255,255,255,0.78);
+      line-height: 1.7;
+    }
+
+    .results-text-body ul li::before {
+      content: '▸';
+      position: absolute;
+      left: 0;
+      color: var(--guinda-light);
+    }
+
+    .results-text-body .highlight { color: var(--gold); }
+
+    .results-text-body .tag-chip {
+      display: inline-block;
+      padding: 2px 9px;
+      border: 1px solid var(--guinda-light);
+      border-radius: 3px;
+      background: rgba(107,15,26,0.4);
+      font-size: 0.65rem;
+      color: var(--guinda-light);
+      letter-spacing: 2px;
+      margin: 0 4px 12px 0;
+    }
+
+    /* ── Data table inside additional-data section ── */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      margin-top: 8px;
+    }
+
+    .data-table tr {
+      border-bottom: 1px solid rgba(107,15,26,0.6);
+    }
+
+    .data-table tr:last-child { border-bottom: none; }
+
+    .data-table td {
+      padding: 8px 10px;
+      vertical-align: top;
+    }
+
+    .data-table td:first-child {
+      color: var(--gold);
+      letter-spacing: 1px;
+      white-space: nowrap;
+      width: 38%;
+      font-size: 0.65rem;
+    }
+
+    .data-table td:last-child {
+      color: rgba(255,255,255,0.8);
+    }
+
+    .data-table tr:nth-child(odd) td {
+      background: rgba(107,15,26,0.18);
+    }
+
+    /* ── Gallery section ── */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .img-placeholder {
+      aspect-ratio: 4 / 3;
+      border-radius: 7px;
+      border: 1px solid var(--guinda-light);
+      background: rgba(107,15,26,0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .img-placeholder:hover {
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(255,215,0,0.2);
+    }
+
+    /* When an actual <img> is placed inside */
+    .img-placeholder img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 6px;
+    }
+
+    /* Placeholder state (no img) */
+    .img-placeholder .ph-icon {
+      font-size: 1.6rem;
+      opacity: 0.4;
+    }
+
+    .img-placeholder .ph-label {
+      font-size: 0.55rem;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 2px;
+      text-align: center;
+      padding: 0 8px;
+    }
+
+    /* Hover scan line effect on placeholder */
+    .img-placeholder::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        transparent 40%,
+        rgba(155,26,42,0.15) 100%
+      );
+      pointer-events: none;
+      border-radius: 6px;
+    }
+
+    /* ── Replay button ── */
+    .results-replay-btn {
+      display: block;
+      margin: 0 auto;
+      padding: 13px 36px;
+      border: 1px solid var(--gold);
+      border-radius: 6px;
+      background: rgba(255,215,0,0.08);
+      color: var(--gold);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      z-index: 1;
+    }
+
+    .results-replay-btn:hover {
+      background: rgba(255,215,0,0.18);
+      box-shadow: 0 0 24px rgba(255,215,0,0.4);
+      transform: translateY(-2px);
+    }
+
+    /* ── Particle burst ── */
+    .results-particle {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    /* =============================================
+       VIDEO CUSTOM CONTROLS
+    ============================================= */
+
+    /* Wrapper — cubre el holo-body cuando el video está activo */
+    #video-wrapper {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #main-video {
+      flex: 1;
+      width: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Play prompt (pantalla inicial) */
+    #video-play-prompt {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(10,2,4,0.78);
+      backdrop-filter: blur(6px);
+    }
+
+    .vplay-icon {
+      font-size: 3.2rem;
+      filter: drop-shadow(0 0 16px var(--gold));
+      animation: iconFloat 2.5s ease-in-out infinite;
+    }
+
+    /* Controls bar — siempre visible en la parte baja del video */
+    #video-controls {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 5;
+      padding: 8px 14px 10px;
+      background: linear-gradient(transparent, rgba(10,2,4,0.88));
+      display: none; /* shown after play starts */
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #video-controls.visible { display: flex; }
+
+    /* Progress / seek bar */
+    .vc-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #vc-seek {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.15);
+      outline: none;
+      cursor: pointer;
+      position: relative;
+    }
+
+    /* Filled portion via JS inline background */
+    #vc-seek::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--gold);
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(255,215,0,0.7);
+      margin-top: -4px;
+    }
+
+    #vc-seek::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(255,215,0,0.7);
+    }
+
+    /* Marker line at 4:45 on the seek bar */
+    .vc-cue-marker {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 2px;
+      height: 10px;
+      background: var(--guinda-light);
+      border-radius: 1px;
+      pointer-events: none;
+    }
+
+    /* Time display */
+    .vc-time {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.6rem;
+      color: rgba(255,255,255,0.65);
+      white-space: nowrap;
+      min-width: 80px;
+      text-align: right;
+      letter-spacing: 1px;
+    }
+
+    /* Buttons row */
+    .vc-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vc-btn {
+      background: none;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 4px;
+      color: rgba(255,255,255,0.75);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 1px;
+      padding: 4px 9px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .vc-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(255,215,0,0.07);
+    }
+
+    .vc-btn.vc-play-pause { border-color: rgba(0,229,255,0.4); font-size: 0.75rem; padding: 4px 11px; }
+    .vc-btn.vc-play-pause:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0,229,255,0.07); }
+
+    /* Skip-to-conclusions button — highlighted */
+    .vc-btn.vc-skip {
+      border-color: var(--guinda-light);
+      color: var(--guinda-light);
+      margin-left: auto; /* push to right */
+    }
+
+    .vc-btn.vc-skip:hover {
+      border-color: #e0304a;
+      color: #e0304a;
+      background: rgba(155,26,42,0.15);
+      box-shadow: 0 0 10px rgba(155,26,42,0.3);
+    }
+
+    /* Volume slider (small) */
+    #vc-vol {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 64px;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    #vc-vol::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      cursor: pointer;
+    }
+
+    #vc-vol::-moz-range-thumb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Cue-reached badge that flashes briefly */
+    #vc-cue-badge {
+      position: absolute;
+      top: -36px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(107,15,26,0.92);
+      border: 1px solid var(--guinda-light);
+      border-radius: 4px;
+      padding: 4px 14px;
+      font-size: 0.58rem;
+      color: #e0faff;
+      letter-spacing: 2px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    #vc-cue-badge.show { opacity: 1; }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 960px) {
+      .stats-panel { display: none; }
+      main { grid-template-columns: 1fr; }
+      .bot-control { grid-column: 1; grid-row: 2; }
+      .results-body { grid-template-columns: 240px 1fr; }
+    }
+
+    @media (max-width: 750px) {
+      .results-body { grid-template-columns: 1fr; }
+      .results-right { min-height: 320px; max-height: 50vh; }
+    }
+
+    @media (max-width: 650px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-areas: "header" "main" "sidebar" "nav";
+      }
+      aside { border-right: none; border-top: 1px solid var(--glass-border); }
+      .header-right { display: none; }
+      .app { grid-template-rows: auto 1fr auto auto; }
+      .results-body { grid-template-columns: 1fr; }
+      .results-right { min-height: 260px; max-height: 45vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BOOT OVERLAY -->
+  <div id="boot-overlay">
+    <div class="boot-logo">▸ IPN — SISTEMA DE MISIÓN INICIANDO</div>
+    <div class="boot-subtitle">CHAPULTEPEC EXPEDITION TERMINAL v2.6.1</div>
+    <div class="boot-bar-wrap"><div class="boot-bar"></div></div>
+    <div class="boot-log">
+      <p>Cargando módulos de interfaz holográfica...</p>
+      <p>Conectando con base de datos del museo...</p>
+      <p>Inicializando Gojo-Unit de inteligencia...</p>
+      <p>Calibrando sistemas de misión IPN...</p>
+      <p style="color:var(--green);">▸ TODOS LOS SISTEMAS LISTOS. INICIANDO.</p>
+    </div>
+  </div>
+
+  <!-- CORNER BRACKETS -->
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       GOJO FIXED OVERLAY — Flota sobre TODO el contenido
+       z-index: 9999 · position: fixed · fuera de cualquier panel
+  ════════════════════════════════════════════════════════ -->
+  <div id="gojo-fixed-overlay">
+    <img id="gojo-overlay-img" src="Gojo1.jpeg" alt="Satoru Gojo — Special Grade Intel">
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       RESULTS SCREEN — Se activa al terminar el video
+       Estructura: overlay full-screen · 2 columnas CSS Grid
+       LEFT:  sidebar missions checklist
+       RIGHT: scrollable main content (conclusiones + galería + datos)
+  ════════════════════════════════════════════════════════ -->
+  <div id="results-screen" role="dialog" aria-modal="true" aria-label="Mission Complete — Results">
+
+    <div class="results-container" id="results-container">
+
+      <!-- Video panel flotante — semitransparente al 4:45, protagonista al 5:08 -->
+      <video id="results-video-bg" muted playsinline aria-hidden="true">
+        <source src="video.mp4" type="video/mp4">
+      </video>
+
+      <!-- THE END overlay — aparece al llegar al segundo 5:08 -->
+      <div id="theend-overlay" aria-live="polite">
+        <div class="theend-title">◈ THE END ◈</div>
+        <div class="theend-sub">CHAPULTEPEC EXPEDITION — MISSION ACCOMPLISHED</div>
+      </div>
+
+      <!-- ── HEADER (full-width, above columns) ── -->
+      <div class="results-header">
+        <div class="results-title">◈ MISSION COMPLETE ◈</div>
+        <div class="results-subtitle">CHAPULTEPEC EXPEDITION — ALL NODES SECURED</div>
+        <div class="results-divider"></div>
+      </div>
+
+      <!-- ── Stars (full-width) ── -->
+      <div class="results-stars" aria-label="Mission rating: 3 stars">
+        <span class="star-badge" aria-hidden="true">⭐</span>
+        <span class="star-badge" aria-hidden="true">⭐</span>
+        <span class="star-badge" aria-hidden="true">⭐</span>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════
+           TWO-COLUMN BODY
+           Left  → sidebar: score card + missions checklist
+           Right → main content: scrollable report + gallery
+      ══════════════════════════════════════════════════ -->
+      <div class="results-body">
+
+        <!-- ── LEFT SIDEBAR ─────────────────────────── -->
+        <aside class="results-left" aria-label="Mission Checklist">
+
+          <!-- Score card -->
+          <div class="results-score-row">
+            <div class="score-block">
+              <div class="score-val" id="res-nodes">8</div>
+              <div class="score-lbl">NODES</div>
+            </div>
+            <div class="score-sep">/</div>
+            <div class="score-block">
+              <div class="score-val">8</div>
+              <div class="score-lbl">TOTAL</div>
+            </div>
+            <div class="score-sep">·</div>
+            <div class="score-block">
+              <div class="score-val">100%</div>
+              <div class="score-lbl">RATE</div>
+            </div>
+          </div>
+
+          <!-- Missions checklist — nodes bounce-in via JS -->
+          <div class="results-nodes" id="results-nodes-grid" role="list"
+               aria-label="Completed mission nodes">
+            <!-- Populated by buildResultsNodes() -->
+          </div>
+
+        </aside><!-- /results-left -->
+
+        <!-- ── RIGHT MAIN CONTENT ────────────────────── -->
+        <div class="results-right">
+
+          <!-- Chrome-style pane header -->
+          <div class="results-content-header">
+            <span class="rch-dot rch-dot-r" aria-hidden="true"></span>
+            <span class="rch-dot rch-dot-y" aria-hidden="true"></span>
+            <span class="rch-dot rch-dot-g" aria-hidden="true"></span>
+            <span class="results-content-title">◈ MISSION INTEL — FINAL REPORT</span>
+            <span class="results-content-tag">CLASSIFIED · IPN 2026</span>
+          </div>
+
+          <!-- ── SCROLLABLE BODY ── -->
+          <div class="results-text-body" id="results-text-body">
+
+            <span class="tag-chip">IPN · EXPEDICIÓN 2026</span>
+            <span class="tag-chip">CHAPULTEPEC · CDMX</span>
+            <span class="tag-chip">8/8 NODES</span>
+
+            <!-- ══════════════════════════════════
+                 SECCIÓN 1 — CONCLUSIONES
+            ══════════════════════════════════ -->
+            <section aria-labelledby="sec-conclusiones">
+
+              <h3 id="sec-conclusiones">
+                <span class="section-icon" aria-hidden="true">📋</span>
+                CONCLUSIONES DE LA EXPEDICIÓN
+              </h3>
+
+              <p>
+                La visita al <span class="highlight">Museo de Historia Natural y Cultura
+                Ambiental</span> de Chapultepec representó una experiencia de aprendizaje
+                integral para el equipo IPN. A lo largo de las 8 misiones completadas, se
+                recabó información crítica sobre la biodiversidad mexicana, los ecosistemas
+                en riesgo y las colecciones científicas que resguarda la institución.
+              </p>
+              <p>
+                El recorrido permitió contrastar los conocimientos teóricos adquiridos en
+                aula con evidencia física y audiovisual de primera mano. Las exposiciones
+                permanentes y temporales demostraron la riqueza natural del país, mientras
+                que las salas interactivas fomentaron el pensamiento crítico y la observación
+                científica en cada integrante del equipo.
+              </p>
+              <p>
+                Se concluye que el museo constituye un recurso pedagógico de alto valor para
+                la formación científica, y se recomienda su integración permanente en el
+                programa de expediciones académicas del IPN como nodo de referencia nacional
+                en materia de ciencias naturales y cultura ambiental.
+              </p>
+
+              <h3>
+                <span class="section-icon" aria-hidden="true">🎯</span>
+                EXPERIENCIA DEL EQUIPO
+              </h3>
+
+              <p>
+                El equipo reporta un alto nivel de satisfacción en todos los indicadores.
+                Los aspectos más destacados de la misión fueron:
+              </p>
+              <ul>
+                <li>La profundidad del contenido expositivo en la
+                    <span class="highlight">sala de evolución y biodiversidad</span></li>
+                <li>La calidad y estado de conservación de los especímenes en la colección
+                    de <span class="highlight">fauna mexicana</span></li>
+                <li>La accesibilidad y claridad de los módulos interactivos para todos los
+                    niveles académicos del equipo</li>
+                <li>La integración de narrativa ambiental en cada sala expositiva</li>
+                <li>El entorno natural del <span class="highlight">Bosque de Chapultepec</span>
+                    como contexto pedagógico excepcional</li>
+              </ul>
+
+              <h3>
+                <span class="section-icon" aria-hidden="true">🔬</span>
+                ANÁLISIS DE MISIONES
+              </h3>
+
+              <p>
+                Cada uno de los 8 nodos de la misión fue completado con éxito. La ruta
+                diseñada permitió una cobertura sistemática del museo sin omitir ninguna
+                zona de interés académico. El tiempo estimado por nodo resultó óptimo para
+                la captura de datos sin generar fatiga cognitiva.
+              </p>
+              <p>
+                El nodo más relevante en términos de impacto académico fue
+                <span class="highlight">MAIN EXPO</span>, donde se documentaron las
+                colecciones más significativas del acervo. El nodo
+                <span class="highlight">EXPERIENCE</span> generó el mayor nivel de
+                participación activa entre los agentes del equipo.
+              </p>
+
+            </section>
+
+            <!-- ══════════════════════════════════
+                 SECCIÓN 2 — GALERÍA MULTIMEDIA
+            ══════════════════════════════════ -->
+            <section class="gallery-section" aria-labelledby="sec-galeria">
+
+              <h3 id="sec-galeria">
+                <span class="section-icon" aria-hidden="true">📸</span>
+                MEJORES MOMENTOS — GALERÍA
+              </h3>
+
+              <div class="gallery-grid" role="list" aria-label="Photo gallery">
+
+                <!-- Imagen 1 — reemplaza .ph-icon y .ph-label con un <img src="..."> -->
+                <div class="img-placeholder" role="listitem"
+                     aria-label="Foto 01 — Entrada al museo">
+                  <span class="ph-icon" aria-hidden="true">🏛️</span>
+                  <span class="ph-label">ENTRADA AL MUSEO<br>[ insertar foto ]</span>
+                </div>
+
+                <!-- Imagen 2 -->
+                <div class="img-placeholder" role="listitem"
+                     aria-label="Foto 02 — Sala de biodiversidad">
+                  <span class="ph-icon" aria-hidden="true">🦋</span>
+                  <span class="ph-label">SALA BIODIVERSIDAD<br>[ insertar foto ]</span>
+                </div>
+
+                <!-- Imagen 3 -->
+                <div class="img-placeholder" role="listitem"
+                     aria-label="Foto 03 — Equipo en exposición principal">
+                  <span class="ph-icon" aria-hidden="true">👥</span>
+                  <span class="ph-label">EQUIPO · EXPO PRINCIPAL<br>[ insertar foto ]</span>
+                </div>
+
+                <!-- Imagen 4 -->
+                <div class="img-placeholder" role="listitem"
+                     aria-label="Foto 04 — Bosque de Chapultepec">
+                  <span class="ph-icon" aria-hidden="true">🌿</span>
+                  <span class="ph-label">BOSQUE DE CHAPULTEPEC<br>[ insertar foto ]</span>
+                </div>
+
+                <!-- Imagen 5 (opcional) -->
+                <div class="img-placeholder" role="listitem"
+                     aria-label="Foto 05 — Módulos interactivos">
+                  <span class="ph-icon" aria-hidden="true">🔭</span>
+                  <span class="ph-label">MÓDULOS INTERACTIVOS<br>[ insertar foto ]</span>
+                </div>
+
+                <!-- Imagen 6 (opcional) -->
+                <div class="img-placeholder" role="listitem"
+                     aria-label="Foto 06 — Colecciones científicas">
+                  <span class="ph-icon" aria-hidden="true">🧬</span>
+                  <span class="ph-label">COLECCIONES CIENTÍFICAS<br>[ insertar foto ]</span>
+                </div>
+
+              </div><!-- /gallery-grid -->
+
+            </section>
+
+            <!-- ══════════════════════════════════
+                 SECCIÓN 3 — DATOS ADICIONALES
+            ══════════════════════════════════ -->
+            <section aria-labelledby="sec-datos">
+
+              <h3 id="sec-datos">
+                <span class="section-icon" aria-hidden="true">🗂️</span>
+                DATOS TÉCNICOS Y HALLAZGOS
+              </h3>
+
+              <table class="data-table" aria-label="Mission data table">
+                <tbody>
+                  <tr>
+                    <td>INSTITUCIÓN</td>
+                    <td>Instituto Politécnico Nacional · IPN</td>
+                  </tr>
+                  <tr>
+                    <td>FECHA</td>
+                    <td>Expedición Académica 2026</td>
+                  </tr>
+                  <tr>
+                    <td>COORDENADAS</td>
+                    <td>19.4204°N · 99.1872°O · Alt. 2240 m</td>
+                  </tr>
+                  <tr>
+                    <td>ZONA</td>
+                    <td>Bosque de Chapultepec · CDMX · Sección 1</td>
+                  </tr>
+                  <tr>
+                    <td>NODOS COMPLETADOS</td>
+                    <td>8 / 8 — MISSION RATE 100%</td>
+                  </tr>
+                  <tr>
+                    <td>COSTO DE ACCESO</td>
+                    <td>Acceso general libre · Grupos académicos con previa cita</td>
+                  </tr>
+                  <tr>
+                    <td>SALAS VISITADAS</td>
+                    <td>Biodiversidad · Evolución · Ecosistemas · Cultura Ambiental · Exposición Temporal</td>
+                  </tr>
+                  <tr>
+                    <td>RECOMENDACIÓN</td>
+                    <td>Agendar con 72 h de anticipación para exposiciones temporales</td>
+                  </tr>
+                  <tr>
+                    <td>PRÓXIMA MISIÓN</td>
+                    <td>Museo del Caracol · Chapultepec Sección 1</td>
+                  </tr>
+                  <tr>
+                    <td>ESTADO FINAL</td>
+                    <td><span class="highlight">MISSION COMPLETE ◈ ALL SYSTEMS NOMINAL</span></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <br>
+
+              <h3>
+                <span class="section-icon" aria-hidden="true">💡</span>
+                HALLAZGOS RELEVANTES
+              </h3>
+
+              <ul>
+                <li>El museo cuenta con más de
+                    <span class="highlight">3,000 especímenes</span> en sus colecciones
+                    de fauna y flora mexicana</li>
+                <li>La sala de <span class="highlight">ecosistemas</span> utiliza modelos
+                    a escala real para representar los biomas del país</li>
+                <li>Se identificaron oportunidades de colaboración académica entre el
+                    museo y los programas de ciencias del IPN</li>
+                <li>El acceso para grupos académicos con fines de investigación es
+                    gestionable a través del área de vinculación institucional</li>
+                <li>Las exposiciones temporales rotan con una frecuencia de
+                    <span class="highlight">3 a 6 meses</span>, lo que justifica
+                    visitas periódicas para actualización de datos</li>
+              </ul>
+
+            </section>
+
+          </div><!-- /results-text-body -->
+
+        </div><!-- /results-right -->
+
+      </div><!-- /results-body -->
+
+      <!-- ── Footer action button ── -->
+      <div style="text-align:center; position:relative; z-index:1; margin-top:8px;">
+        <button class="results-replay-btn" onclick="closeResultsScreen()">
+          ▶ RETURN TO TERMINAL
+        </button>
+      </div>
+
+    </div><!-- /results-container -->
+
+  </div><!-- /results-screen -->
+
+  <!-- APP -->
+  <div class="app">
+
+    <!-- ── HEADER ── -->
+    <header>
+      <div class="header-left">
+        <div class="ipn-logo"><span>IPN</span></div>
+        <div class="header-title">
+          <h1>CHAPULTEPEC <span>MUSEUM</span> EXPEDITION</h1>
+          <p>▸ MUSEO DE HISTORIA NATURAL Y CULTURA AMBIENTAL — CHAPULTEPEC ◂</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="status-badge"><span class="status-dot"></span> SISTEMA OPERATIVO</div>
+        <div class="clock" id="clock">00:00:00</div>
+      </div>
+    </header>
+
+    <!-- ── SIDEBAR ── -->
+    <aside>
+      <div class="sidebar-title">◈ MISSION CHECKLIST ◈</div>
+
+      <ul class="checklist" id="checklist">
+        <li class="checklist-item" data-idx="0">
+          <div class="item-icon">01</div>
+          <div class="item-text">
+            <div class="item-id">MISSION NODE</div>
+            <div class="item-label">ROUTE</div>
+          </div>
+          <div class="item-status">PENDING</div>
+        </li>
+        <li class="checklist-item" data-idx="1">
+          <div class="item-icon">02</div>
+          <div class="item-text">
+            <div class="item-id">MISSION NODE</div>
+            <div class="item-label">HISTORY</div>
+          </div>
+          <div class="item-status">PENDING</div>
+        </li>
+        <li class="checklist-item" data-idx="2">
+          <div class="item-icon">03</div>
+          <div class="item-text">
+            <div class="item-id">MISSION NODE</div>
+            <div class="item-label">EXPOSITIONS</div>
+          </div>
+          <div class="item-status">PENDING</div>
+        </li>
+        <li class="checklist-item" data-idx="3">
+          <div class="item-icon">04</div>
+          <div class="item-text">
+            <div class="item-id">MISSION NODE</div>
+            <div class="item-label">MAIN EXPO</div>
+          </div>
+          <div class="item-status">PENDING</div>
+        </li>
+        <li class="checklist-item" data-idx="4">
+          <div class="item-icon">05</div>
+          <div class="item-text">
+            <div class="item-id">MISSION NODE</div>
+            <div class="item-label">FUN DAY</div>
+          </div>
+          <div class="item-status">PENDING</div>
+        </li>
+        <li class="checklist-item" data-idx="5">
+          <div class="item-icon">06</div>
+          <div class="item-text">
+            <div class="item-id">MISSION NODE</div>
+            <div class="item-label">EXPERIENCE</div>
+          </div>
+          <div class="item-status">PENDING</div>
+        </li>
+        <li class="checklist-item" data-idx="6">
+          <div class="item-icon">07</div>
+          <div class="item-text">
+            <div class="item-id">MISSION NODE</div>
+            <div class="item-label">COST</div>
+          </div>
+          <div class="item-status">PENDING</div>
+        </li>
+        <li class="checklist-item" data-idx="7">
+          <div class="item-icon">08</div>
+          <div class="item-text">
+            <div class="item-id">MISSION NODE</div>
+            <div class="item-label">CONCLUSION</div>
+          </div>
+          <div class="item-status">PENDING</div>
+        </li>
+      </ul>
+
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>MISSION PROGRESS</span>
+          <span id="prog-pct">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="prog-fill"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── MAIN ── -->
+    <main>
+
+      <!-- Holographic Projection -->
+      <div class="holo-container" id="holo-container">
+        <div class="holo-header">
+          <div class="holo-dots">
+            <span class="dot-r"></span>
+            <span class="dot-y"></span>
+            <span class="dot-g"></span>
+          </div>
+          <div class="holo-title">HOLOGRAPHIC PROJECTION UNIT — SECTOR 7G</div>
+          <div class="holo-tag">◈ LIVE FEED</div>
+        </div>
+        <div class="holo-body">
+          <div class="holo-rings">
+            <div class="ring ring-1"></div>
+            <div class="ring ring-2"></div>
+            <div class="ring ring-3"></div>
+            <div class="ring ring-4"></div>
+          </div>
+          <div class="scan-beam"></div>
+
+          <!-- ═══ VIDEO PRINCIPAL ═══
+               • Controles personalizados integrados
+               • A los 4:45 (285s) → activa modo conclusiones automáticamente
+               • Si el usuario adelanta hasta ese segundo, también se activa
+               • Botón SKIP → salta al segundo 285 y activa modo ganador
+          ══════════════════════════ -->
+          <div id="video-wrapper">
+
+            <video id="main-video" playsinline>
+              <source src="video.mp4" type="video/mp4">
+            </video>
+
+            <!-- Play prompt (pantalla inicial antes de empezar) -->
+            <div id="video-play-prompt">
+              <span class="vplay-icon" aria-hidden="true">▶</span>
+              <button class="insert-btn" onclick="startVideo()"
+                      style="border-color:var(--gold);color:var(--gold);
+                             font-size:0.8rem;padding:12px 32px;">
+                ▶ INICIAR EXPEDICIÓN
+              </button>
+              <button class="insert-btn" onclick="triggerResultsScreen()"
+                      style="border-color:rgba(0,229,255,0.5);color:var(--cyan);
+                             font-size:0.65rem;padding:8px 20px;">
+                ⚡ TEST RESULTS SCREEN
+              </button>
+            </div>
+
+            <!-- Custom controls bar (visible tras play) -->
+            <div id="video-controls" role="group" aria-label="Video controls">
+
+              <!-- Flash badge when cue is hit -->
+              <div id="vc-cue-badge" aria-live="polite">◈ CONCLUSIONS MODE ACTIVATED</div>
+
+              <!-- Seek / progress row -->
+              <div class="vc-progress-wrap">
+                <input id="vc-seek" type="range" min="0" max="100" value="0"
+                       step="0.05" aria-label="Seek video">
+                <span class="vc-time" id="vc-time">0:00 / 0:00</span>
+              </div>
+
+              <!-- Buttons row -->
+              <div class="vc-btns">
+
+                <!-- Play / Pause -->
+                <button class="vc-btn vc-play-pause" id="vc-playpause"
+                        onclick="vcTogglePlay()" aria-label="Play / Pause">
+                  ▶
+                </button>
+
+                <!-- Rewind 10s -->
+                <button class="vc-btn" onclick="vcSeekRel(-10)" aria-label="Rewind 10 seconds">
+                  ⏪ 10s
+                </button>
+
+                <!-- Forward 10s -->
+                <button class="vc-btn" onclick="vcSeekRel(10)" aria-label="Forward 10 seconds">
+                  10s ⏩
+                </button>
+
+                <!-- Volume -->
+                <span style="font-size:0.65rem;color:rgba(255,255,255,0.45);">🔊</span>
+                <input id="vc-vol" type="range" min="0" max="1" step="0.05"
+                       value="1" aria-label="Volume"
+                       oninput="document.getElementById('main-video').volume=this.value">
+
+                <!-- SKIP TO CONCLUSIONS — salta al segundo 285 -->
+                <button class="vc-btn vc-skip" onclick="vcSkipToConclusions()"
+                        aria-label="Skip to conclusions at 4:45">
+                  ⚡ SKIP TO CONCLUSIONS (4:45)
+                </button>
+
+              </div><!-- /vc-btns -->
+            </div><!-- /video-controls -->
+
+          </div><!-- /video-wrapper -->
+        </div>
+      </div>
+
+      <!-- Gojo Comm Panel — ya sin avatar dentro del panel principal -->
+      <div class="bot-control">
+        <div class="gojo-panel" id="gojo-panel">
+          <div id="gojo-avatar-container">
+            <img id="gojo-sprite" src="Gojo1.jpeg" alt="Satoru Gojo">
+            <div class="av-corner av-tl"></div>
+            <div class="av-corner av-tr"></div>
+            <div class="av-corner av-bl"></div>
+            <div class="av-corner av-br"></div>
+          </div>
+          <div class="gojo-comm-wrap">
+            <div class="gojo-unit-label">▸ UNIT: SATORU GOJO</div>
+            <div class="gojo-unit-rank">◈ SPECIAL GRADE INTEL OPERATOR ◈</div>
+            <div class="gojo-message">
+              <span id="gojo-text"></span><span class="gojo-cursor">▌</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Panel -->
+      <div class="stats-panel">
+
+        <div class="stat-card">
+          <div class="stat-card-title">Nodes Completados</div>
+          <div class="stat-value" id="stat-count">0</div>
+          <div class="stat-sub">DE 8 MISIONES TOTALES</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar" id="stat-bar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-title">Coordenadas</div>
+          <div class="coord-grid">
+            <div class="coord-item">
+              <div class="coord-label">LAT</div>
+              <div class="coord-val">19.4204°N</div>
+            </div>
+            <div class="coord-item">
+              <div class="coord-label">LON</div>
+              <div class="coord-val">99.1872°O</div>
+            </div>
+            <div class="coord-item">
+              <div class="coord-label">ALT</div>
+              <div class="coord-val">2240 m</div>
+            </div>
+            <div class="coord-item">
+              <div class="coord-label">ZONA</div>
+              <div class="coord-val">CDMX</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-title">Institución</div>
+          <div style="font-family:'Orbitron',sans-serif;font-size:0.9rem;color:var(--gold);letter-spacing:2px;margin-top:4px;">I.P.N.</div>
+          <div style="font-size:0.58rem;color:rgba(255,255,255,0.45);letter-spacing:1px;margin-top:5px;line-height:1.6;">
+            INSTITUTO POLITÉCNICO NACIONAL<br>
+            EXPEDICIÓN ACADÉMICA 2026
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-card-title">Estado del Sistema</div>
+          <div class="sys-row"><span class="sys-key">SHIELDS</span><span class="sys-on">ONLINE ●</span></div>
+          <div class="sys-row"><span class="sys-key">DATABASE</span><span class="sys-on">SYNC ●</span></div>
+          <div class="sys-row"><span class="sys-key">DRONE</span><span class="sys-act">HOVER ●</span></div>
+          <div class="sys-row"><span class="sys-key">SIGNAL</span><span class="sys-str">STRONG ●</span></div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ── NAV ── -->
+    <nav>
+      <button class="nav-btn active" onclick="navClick(this,'MISSION LOG ACTIVADO')">
+        <span class="btn-icon">📋</span> START MISSION LOG
+      </button>
+      <button class="nav-btn" onclick="navClick(this,'BASE DE DATOS CARGADA')">
+        <span class="btn-icon">🗄️</span> EXPEDITION DATABASE
+      </button>
+      <button class="nav-btn" onclick="navClick(this,'PERFILES DEL EQUIPO LISTOS')">
+        <span class="btn-icon">👥</span> TEAM PROFILES
+      </button>
+      <button class="nav-btn" onclick="navClick(this,'CONFIGURACIÓN DEL SISTEMA')">
+        <span class="btn-icon">⚙️</span> SYSTEM SETTINGS
+      </button>
+    </nav>
+
+  </div><!-- /app -->
+
+  <script>
+    /* ═══════════════════════════════════════════════════════
+       CLOCK
+    ═══════════════════════════════════════════════════════ */
+    function tick() {
+      const d = new Date();
+      document.getElementById('clock').textContent =
+        [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(n => String(n).padStart(2,'0')).join(':');
+    }
+    setInterval(tick, 1000);
+    tick();
+
+    /* ═══════════════════════════════════════════════════════
+       SPRITES — uno por nodo
+    ═══════════════════════════════════════════════════════ */
+    const GOJO_SPRITES = [
+      'Gojo1.jpeg',
+      'Gojo2.jpeg',
+      'Gojo3.jpeg',
+      'Gojo4.jpeg',
+      'Gojo5.jpeg',
+      'gojo6.jpeg',
+      'Gojo7.jpeg',
+      'Gojo8.jpeg',
+    ];
+
+    /* ═══════════════════════════════════════════════════════
+       GOJO FIXED OVERLAY CONTROLLER
+       Opera sobre #gojo-fixed-overlay (position: fixed, z:9999)
+    ═══════════════════════════════════════════════════════ */
+    let overlayExitTimer = null;
+
+    function setGojoSprite(index) {
+      // Small thumbnail in comm panel
+      const thumb = document.getElementById('gojo-sprite');
+      if (thumb) {
+        thumb.style.opacity = '0';
+        setTimeout(() => {
+          thumb.src = GOJO_SPRITES[index];
+          thumb.onload = () => { thumb.style.opacity = '1'; };
+        }, 220);
+      }
+
+      // Floating fixed overlay
+      const overlay    = document.getElementById('gojo-fixed-overlay');
+      const overlayImg = document.getElementById('gojo-overlay-img');
+      if (!overlay || !overlayImg) return;
+
+      clearTimeout(overlayExitTimer);
+
+      if (overlay.classList.contains('slide-in')) {
+        overlay.classList.remove('slide-in');
+        overlay.classList.add('fade-out');
+        setTimeout(() => {
+          overlay.classList.remove('fade-out');
+          overlayImg.src = GOJO_SPRITES[index];
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            overlay.classList.add('slide-in');
+            scheduleExit(overlay);
+          }));
+        }, 460);
+      } else {
+        overlay.classList.remove('fade-out');
+        overlayImg.src = GOJO_SPRITES[index];
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          overlay.classList.add('slide-in');
+          scheduleExit(overlay);
+        }));
+      }
+    }
+
+    function scheduleExit(overlay) {
+      clearTimeout(overlayExitTimer);
+      overlayExitTimer = setTimeout(() => {
+        overlay.classList.remove('slide-in');
+        overlay.classList.add('fade-out');
+        setTimeout(() => { overlay.classList.remove('fade-out'); }, 460);
+      }, 6000);
+    }
+
+    function hideGojoOverlay() {
+      const overlay = document.getElementById('gojo-fixed-overlay');
+      if (!overlay) return;
+      clearTimeout(overlayExitTimer);
+      overlay.classList.remove('slide-in');
+      overlay.classList.add('fade-out');
+      setTimeout(() => { overlay.classList.remove('fade-out'); }, 460);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       GOJO DIALOGUE SYSTEM
+    ═══════════════════════════════════════════════════════ */
+    const GOJO_INTRO = "Yo. I'm Satoru Gojo. Mission status: Starting. Don't worry, I'm the strongest guide you'll have today.";
+
+    const GOJO_IDLE = [
+      "Infinity is active. All threats neutralized.",
+      "Six Eyes online. I can see everything in this museum.",
+      "Hollow Purple — knowledge secured. Proceed.",
+      "Don't underestimate Chapultepec. It's a Special Grade location.",
+      "IPN team: your intel acquisition rate is... acceptable.",
+    ];
+
+    const GOJO_VICTORY = "All 8 nodes secured. Mission complete. I told you — with me guiding you, failure was never an option. Unlimited knowledge... acquired.";
+
+    let gCharIdx = 0;
+    let gPhase = 'intro';
+    let gIdleIdx = 0;
+
+    function typeGojo() {
+      const el    = document.getElementById('gojo-text');
+      const panel = document.getElementById('gojo-panel');
+
+      if (gPhase === 'intro') {
+        if (gCharIdx < GOJO_INTRO.length) {
+          el.textContent += GOJO_INTRO[gCharIdx++];
+          setTimeout(typeGojo, 38);
+        } else {
+          gPhase = 'wait';
+          panel.classList.add('idle-pulse');
+          setTimeout(typeGojo, 4500);
+        }
+      } else if (gPhase === 'wait' || gPhase === 'idle') {
+        const msg = GOJO_IDLE[gIdleIdx % GOJO_IDLE.length];
+        el.textContent = '';
+        gCharIdx = 0;
+        gPhase = 'typing-idle';
+        typeIdleMsg(msg);
+      }
+    }
+
+    function typeIdleMsg(msg) {
+      const el = document.getElementById('gojo-text');
+      if (gCharIdx < msg.length) {
+        el.textContent += msg[gCharIdx++];
+        setTimeout(() => typeIdleMsg(msg), 42);
+      } else {
+        gIdleIdx++;
+        gPhase = 'idle';
+        setTimeout(typeGojo, 4800);
+      }
+    }
+
+    function typeVictoryMessage() {
+      const el = document.getElementById('gojo-text');
+      if (!el) return;
+      el.textContent = '';
+      gCharIdx = 0;
+      gPhase = 'victory';
+      let i = 0;
+      function typeChar() {
+        if (i < GOJO_VICTORY.length) {
+          el.textContent += GOJO_VICTORY[i++];
+          setTimeout(typeChar, 36);
+        }
+      }
+      typeChar();
+    }
+
+    /* Start Gojo after boot */
+    setTimeout(typeGojo, 4000);
+
+    /* ═══════════════════════════════════════════════════════
+       CHECKLIST
+    ═══════════════════════════════════════════════════════ */
+    const COMPLETED_LABELS = [
+      'RUTA ESCANEADA Y ARCHIVADA',
+      'HISTORIAL DEL MUSEO DESBLOQUEADO',
+      'EXPOSICIONES CATALOGADAS',
+      'EXPOSICIÓN PRINCIPAL ANALIZADA',
+      'DÍA DE DIVERSIÓN REGISTRADO',
+      'EXPERIENCIA CAPTURADA EN DATOS',
+      'COSTOS Y TARIFAS CALCULADOS',
+      'CONCLUSIÓN FINAL GUARDADA',
+    ];
+
+    const NODE_LABELS = [
+      'ROUTE', 'HISTORY', 'EXPOSITIONS', 'MAIN EXPO',
+      'FUN DAY', 'EXPERIENCE', 'COST', 'CONCLUSION'
+    ];
+
+    let completed = 0;
+
+    document.querySelectorAll('.checklist-item').forEach((item, i) => {
+      item.addEventListener('click', () => {
+        const done   = item.classList.toggle('completed');
+        const icon   = item.querySelector('.item-icon');
+        const status = item.querySelector('.item-status');
+
+        if (done) {
+          icon.textContent   = '✓';
+          status.textContent = 'DONE ✓';
+          completed++;
+          flashItem(item, 'rgba(57,255,20,0.35)');
+          showToast(`▸ NODE ${String(i+1).padStart(2,'0')} — ${COMPLETED_LABELS[i]}`, true);
+          setGojoSprite(i);
+        } else {
+          icon.textContent   = String(i+1).padStart(2,'0');
+          status.textContent = 'PENDING';
+          completed--;
+          showToast(`◈ NODE ${String(i+1).padStart(2,'0')} REACTIVADO`, false);
+          setGojoSprite(0);
+          hideGojoOverlay();
+        }
+
+        updateProgress();
+      });
+    });
+
+    function flashItem(el, color) {
+      el.style.boxShadow = `0 0 22px ${color}`;
+      setTimeout(() => { el.style.boxShadow = ''; }, 700);
+    }
+
+    function updateProgress() {
+      const pct = Math.round((completed / 8) * 100);
+      document.getElementById('prog-fill').style.width  = pct + '%';
+      document.getElementById('prog-pct').textContent   = pct + '%';
+      document.getElementById('stat-count').textContent = completed;
+      document.getElementById('stat-bar').style.width   = pct + '%';
+      document.getElementById('res-nodes').textContent  = completed;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       RESULTS SCREEN — triggerResultsScreen()
+       Se llama desde: video.addEventListener('ended', ...) O botón de prueba
+    ═══════════════════════════════════════════════════════ */
+
+    function buildResultsNodes() {
+      const grid = document.getElementById('results-nodes-grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 8; i++) {
+        const node = document.createElement('div');
+        node.className = 'result-node';
+        node.innerHTML = `
+          <div class="rnode-icon">${String(i+1).padStart(2,'0')}</div>
+          <div class="rnode-text">
+            <div class="rnode-id">MISSION NODE</div>
+            <div class="rnode-label">${NODE_LABELS[i]}</div>
+            <div class="rnode-status">✓ SECURED</div>
+          </div>`;
+        grid.appendChild(node);
+      }
+    }
+
+    function animateResultsNodes() {
+      const nodes = document.querySelectorAll('.result-node');
+      nodes.forEach((node, i) => {
+        setTimeout(() => {
+          node.classList.add('bounce-in');
+        }, i * 130);
+      });
+    }
+
+    function animateStars() {
+      const stars = document.querySelectorAll('.star-badge');
+      stars.forEach((star, i) => {
+        setTimeout(() => {
+          star.classList.add('lit');
+        }, 800 + i * 350);
+      });
+    }
+
+    function spawnParticles() {
+      const container = document.getElementById('results-container');
+      const colors    = ['#FFD700', '#9B1A2A', '#00E5FF', '#FFFFFF', '#39FF14'];
+      for (let i = 0; i < 28; i++) {
+        const p = document.createElement('div');
+        p.className = 'results-particle';
+        const size  = Math.random() * 5 + 2;
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const x     = Math.random() * 100;
+        const y     = Math.random() * 100;
+        const dur   = (Math.random() * 1.5 + 1).toFixed(2);
+        const delay = (Math.random() * 1.2).toFixed(2);
+        Object.assign(p.style, {
+          width: size + 'px',
+          height: size + 'px',
+          left: x + '%',
+          top: y + '%',
+          background: color,
+          boxShadow: `0 0 6px ${color}`,
+          opacity: '0',
+          animation: `starLight ${dur}s ease ${delay}s forwards`,
+        });
+        container.appendChild(p);
+        // remove after animation
+        setTimeout(() => p.remove(), (parseFloat(dur) + parseFloat(delay) + 0.5) * 1000);
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       CREDITS SCROLL — desplaza el panel de texto como créditos
+       duration: ms totales para ir de top a bottom
+       Se puede interrumpir si el usuario toca el scroll manualmente
+    ═══════════════════════════════════════════════════════ */
+    let creditsRafId       = null;
+    let creditsInterrupted = false;
+
+    function startCreditsScroll(duration) {
+      const el = document.getElementById('results-text-body');
+      if (!el) return;
+
+      // Espera un frame para que el DOM haya pintado el contenido
+      requestAnimationFrame(() => {
+        const totalScroll = el.scrollHeight - el.clientHeight;
+        if (totalScroll <= 0) return;          // no hay nada que scrollear
+
+        el.scrollTop        = 0;
+        creditsInterrupted  = false;
+
+        const startTime     = performance.now();
+        const startScroll   = 0;
+
+        // Si el usuario toca el scroll, detenemos el auto-scroll
+        function onUserScroll() {
+          creditsInterrupted = true;
+          cancelAnimationFrame(creditsRafId);
+        }
+        el.addEventListener('wheel',      onUserScroll, { once: true });
+        el.addEventListener('touchstart', onUserScroll, { once: true });
+        el.addEventListener('mousedown',  onUserScroll, { once: true });
+
+        function step(now) {
+          if (creditsInterrupted) return;
+
+          const elapsed  = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+
+          // Easing suave: arranque lento, medio constante, frenado al final
+          // Usamos una curva cubic que acelera al 10% y frena al 90%
+          let eased;
+          if (progress < 0.08) {
+            // arranque suave
+            eased = (progress / 0.08) * (progress / 0.08) * 0.08 * 0.5;
+          } else if (progress > 0.92) {
+            // frenado suave
+            const t = (progress - 0.92) / 0.08;
+            eased = progress - t * t * 0.08 * 0.5;
+          } else {
+            eased = progress;
+          }
+
+          el.scrollTop = eased * totalScroll;
+
+          if (progress < 1) {
+            creditsRafId = requestAnimationFrame(step);
+          }
+          // Al terminar: scrollTop == totalScroll → al fondo, 1s antes del THE END
+        }
+
+        creditsRafId = requestAnimationFrame(step);
+      });
+    }
+
+    function stopCreditsScroll() {
+      cancelAnimationFrame(creditsRafId);
+      creditsInterrupted = true;
+    }
+
+    function triggerResultsScreen() {
+      // 1. Shrink the holo container (video area)
+      const holo = document.getElementById('holo-container');
+      holo.classList.add('shrink-to-center');
+
+      // 2. Short delay then show results overlay
+      setTimeout(() => {
+        buildResultsNodes();
+
+        const screen = document.getElementById('results-screen');
+        screen.style.display = 'flex';
+        screen.offsetHeight; // force reflow
+        screen.classList.add('active');
+
+        // 3. Sync & play the ambient video background inside results-container
+        const mainVideo = document.getElementById('main-video');
+        const bgVideo   = document.getElementById('results-video-bg');
+
+        if (bgVideo && mainVideo) {
+          // Sync position with the main video
+          bgVideo.currentTime = mainVideo.currentTime;
+          bgVideo.play().catch(() => {});
+
+          // Fade in after a short breath
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            bgVideo.classList.add('visible');
+          }));
+
+          // Keep bg video in sync if user seeks main video (edge case)
+          mainVideo.addEventListener('seeked', () => {
+            if (!mainVideo.paused) {
+              bgVideo.currentTime = mainVideo.currentTime;
+            }
+          });
+
+          // Pause/play bg together with main video
+          mainVideo.addEventListener('pause', () => bgVideo.pause());
+          mainVideo.addEventListener('play',  () => bgVideo.play().catch(() => {}));
+        }
+
+        // 4. Gojo stays in bottom-right corner
+        const overlay    = document.getElementById('gojo-fixed-overlay');
+        const overlayImg = document.getElementById('gojo-overlay-img');
+        clearTimeout(overlayExitTimer);
+        overlay.classList.remove('slide-in', 'fade-out', 'victory-mode');
+        overlayImg.src = 'Gojo8.jpeg';
+
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          overlay.style.opacity = '1';
+          overlay.classList.add('slide-in');
+        }));
+
+        // 5. Animate nodes, stars, particles
+        animateResultsNodes();
+        animateStars();
+        spawnParticles();
+
+        // 6. Autoscroll del panel de texto — estilo créditos finales
+        //    Ventana: 4:45 → 5:08 = 23s · El scroll termina en 22s (1s antes del THE END)
+        startCreditsScroll(22000);
+
+        // 7. Victory message in comm panel
+        typeVictoryMessage();
+
+      }, 500);
+    }
+
+    function closeResultsScreen() {
+      const screen = document.getElementById('results-screen');
+      screen.classList.remove('active');
+      setTimeout(() => { screen.style.display = 'none'; }, 600);
+
+      // Restore holo container
+      const holo = document.getElementById('holo-container');
+      holo.classList.remove('shrink-to-center');
+
+      // Detener autoscroll si estaba activo
+      stopCreditsScroll();
+
+      // Fade out & pause the ambient bg video, reset theend state
+      const bgVideo     = document.getElementById('results-video-bg');
+      const theendOvl   = document.getElementById('theend-overlay');
+      if (bgVideo) {
+        bgVideo.classList.remove('visible', 'theend');
+        setTimeout(() => bgVideo.pause(), 900);
+      }
+      if (theendOvl) theendOvl.classList.remove('show');
+
+      // Hide Gojo overlay cleanly
+      const overlay = document.getElementById('gojo-fixed-overlay');
+      overlay.classList.remove('slide-in', 'victory-mode');
+      overlay.classList.add('fade-out');
+      setTimeout(() => {
+        overlay.classList.remove('fade-out');
+        overlay.style.opacity = '0';
+      }, 460);
+
+      // NOTE: el video principal sigue corriendo
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       VIDEO — controles personalizados + dos cues
+       · 4m 45s (285s) → panel flotante semitransparente  (modo conclusiones)
+       · 5m 08s (308s) → panel se agranda y es opaco      (THE END)
+    ═══════════════════════════════════════════════════════ */
+    const CONCLUSIONS_CUE   = 285; // 4:45
+    const THEEND_CUE        = 308; // 5:08
+    let conclusionsTriggered = false;
+    let theendTriggered      = false;
+    let vcRafId              = null;
+
+    /* ── Helpers de formato ── */
+    function vcFmt(s) {
+      const m = Math.floor(s / 60);
+      const ss = Math.floor(s % 60);
+      return `${m}:${String(ss).padStart(2,'0')}`;
+    }
+
+    /* ── Actualiza la barra de seek en tiempo real ── */
+    function vcUpdateBar() {
+      const video  = document.getElementById('main-video');
+      const seek   = document.getElementById('vc-seek');
+      const time   = document.getElementById('vc-time');
+      if (!video || !seek) return;
+
+      const pct = video.duration ? (video.currentTime / video.duration) * 100 : 0;
+      seek.value = pct;
+
+      /* Gradiente guinda para la porción reproducida */
+      seek.style.background =
+        `linear-gradient(to right, var(--guinda-light) ${pct}%, rgba(255,255,255,0.15) ${pct}%)`;
+
+      time.textContent = `${vcFmt(video.currentTime)} / ${vcFmt(video.duration || 0)}`;
+
+      vcRafId = requestAnimationFrame(vcUpdateBar);
+    }
+
+    /* ── Toggle play / pause ── */
+    function vcTogglePlay() {
+      const video = document.getElementById('main-video');
+      const btn   = document.getElementById('vc-playpause');
+      if (!video) return;
+      if (video.paused) {
+        video.play();
+        btn.textContent = '⏸';
+      } else {
+        video.pause();
+        btn.textContent = '▶';
+      }
+    }
+
+    /* ── Seek relativo (±N segundos) ── */
+    function vcSeekRel(delta) {
+      const video = document.getElementById('main-video');
+      if (!video) return;
+      video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + delta));
+    }
+
+    /* ── Activar cue de conclusiones (sólo una vez) ── */
+    function vcFireCue() {
+      if (conclusionsTriggered) return;
+      conclusionsTriggered = true;
+      triggerResultsScreen();
+      showToast('◈ CONCLUSIONS MODE — ACTIVATED', true);
+
+      /* Badge flash en la barra de controles */
+      const badge = document.getElementById('vc-cue-badge');
+      if (badge) {
+        badge.classList.add('show');
+        setTimeout(() => badge.classList.remove('show'), 3000);
+      }
+    }
+
+    /* ── Activar THE END al segundo 5:08 ── */
+    function vcFireTheEnd() {
+      if (theendTriggered) return;
+      theendTriggered = true;
+
+      const bgVideo   = document.getElementById('results-video-bg');
+      const overlay   = document.getElementById('theend-overlay');
+
+      if (bgVideo) {
+        bgVideo.classList.remove('visible');
+        bgVideo.classList.add('theend');   // crece, opaco, centrado
+      }
+
+      if (overlay) {
+        overlay.classList.add('show');     // "THE END" text fade-in
+      }
+
+      showToast('◈ THE END — EXPEDITION COMPLETE', true);
+    }
+
+    /* ── SKIP TO CONCLUSIONS — salta a 4:45 y activa modo ganador ── */
+    function vcSkipToConclusions() {
+      const video = document.getElementById('main-video');
+      if (!video) { triggerResultsScreen(); return; }
+
+      /* Si el video aún no inició, ábrelo directamente */
+      if (video.paused && video.currentTime === 0) {
+        const prompt = document.getElementById('video-play-prompt');
+        if (prompt) prompt.style.display = 'none';
+        document.getElementById('video-controls').classList.add('visible');
+        document.getElementById('vc-playpause').textContent = '⏸';
+      }
+
+      video.currentTime = CONCLUSIONS_CUE;
+      video.play().catch(() => {});
+      vcFireCue();
+    }
+
+    /* ── startVideo — dispara al pulsar el botón de inicio ── */
+    function startVideo() {
+      const prompt   = document.getElementById('video-play-prompt');
+      const video    = document.getElementById('main-video');
+      const controls = document.getElementById('video-controls');
+      const btn      = document.getElementById('vc-playpause');
+
+      if (prompt)   { prompt.style.display = 'none'; }
+      if (controls) { controls.classList.add('visible'); }
+      if (btn)      { btn.textContent = '⏸'; }
+
+      if (video) {
+        video.play().catch(() => {});
+        cancelAnimationFrame(vcRafId);
+        vcUpdateBar();
+      }
+    }
+
+    /* ── Inicializar listeners cuando el DOM esté listo ── */
+    window.addEventListener('DOMContentLoaded', () => {
+      const video  = document.getElementById('main-video');
+      const seek   = document.getElementById('vc-seek');
+      const btn    = document.getElementById('vc-playpause');
+      if (!video)  return;
+
+      /* Cuando hay metadata, posicionar el marcador de cue en el seek */
+      video.addEventListener('loadedmetadata', () => {
+        vcUpdateBar();
+        /* Marcador visual a 4:45 */
+        if (video.duration) {
+          const marker = document.createElement('div');
+          marker.className = 'vc-cue-marker';
+          marker.title = 'Conclusions: 4:45';
+          marker.style.left = ((CONCLUSIONS_CUE / video.duration) * 100) + '%';
+          const wrap = document.querySelector('.vc-progress-wrap');
+          if (wrap) { wrap.style.position = 'relative'; wrap.appendChild(marker); }
+        }
+      });
+
+      /* Cue automático — 4:45 → conclusiones, 5:08 → THE END */
+      video.addEventListener('timeupdate', () => {
+        if (!conclusionsTriggered && video.currentTime >= CONCLUSIONS_CUE) {
+          vcFireCue();
+        }
+        if (!theendTriggered && video.currentTime >= THEEND_CUE) {
+          vcFireTheEnd();
+        }
+      });
+
+      /* Seek manual desde el input range */
+      seek.addEventListener('input', () => {
+        if (video.duration) {
+          video.currentTime = (seek.value / 100) * video.duration;
+        }
+      });
+
+      /* Sync botón al pausar/reanudar con tecla espacio u otro medio */
+      video.addEventListener('play',  () => { if (btn) btn.textContent = '⏸'; });
+      video.addEventListener('pause', () => { if (btn) btn.textContent = '▶'; });
+
+      /* ended — fallback si el cue fue saltado */
+      video.addEventListener('ended', () => {
+        cancelAnimationFrame(vcRafId);
+        if (!conclusionsTriggered) vcFireCue();
+      });
+    });
+
+    /* ═══════════════════════════════════════════════════════
+       TOAST
+    ═══════════════════════════════════════════════════════ */
+    let toastTimer = null;
+
+    function showToast(msg, gold = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'show' + (gold ? ' gold-toast' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = ''; }, 3200);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       NAV
+    ═══════════════════════════════════════════════════════ */
+    function navClick(btn, msg) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      showToast('▸ ' + msg, true);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       REMOVE BOOT OVERLAY
+    ═══════════════════════════════════════════════════════ */
+    setTimeout(() => {
+      const o = document.getElementById('boot-overlay');
+      if (o) o.remove();
+    }, 4200);
+  </script>
+</body>
+</html>
